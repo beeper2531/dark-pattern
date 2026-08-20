@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maria's Check-In — A Consent Dark Pattern Walkthrough</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap');
+
+  :root{
+    --paper:#F5F3EE;
+    --ink:#1C2B2D;
+    --teal:#2B5F63;
+    --teal-dark:#1E4548;
+    --amber:#C8791C;
+    --grey:#9AA0A6;
+    --grey-line:#DAD6CC;
+    --danger:#B23A3A;
+    --card:#FFFFFF;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:linear-gradient(180deg,#EDEAE1 0%,#E4E0D3 100%);
+    font-family:'IBM Plex Sans',sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:40px 16px 80px;
+  }
+  .stage{
+    width:100%;
+    max-width:920px;
+  }
+  .masthead{
+    text-align:center;
+    margin-bottom:28px;
+  }
+  .masthead .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--teal);
+    margin-bottom:6px;
+  }
+  .masthead h1{
+    font-family:'Source Serif 4',serif;
+    font-size:26px;
+    font-weight:600;
+    margin:0 0 8px;
+  }
+  .masthead p{
+    font-size:14px;
+    color:#5C6461;
+    max-width:520px;
+    margin:0 auto;
+    line-height:1.5;
+  }
+
+  /* --- Kiosk frame --- */
+  .kiosk{
+    position:relative;
+    background:#0F1B1C;
+    border-radius:28px;
+    padding:18px;
+    box-shadow:0 30px 60px -20px rgba(15,27,28,0.45), 0 0 0 1px rgba(15,27,28,0.2);
+    margin:0 auto;
+    max-width:480px;
+  }
+  .kiosk-notch{
+    width:70px;height:6px;background:#26383A;border-radius:4px;
+    margin:0 auto 12px;
+  }
+  .screen{
+    background:var(--card);
+    border-radius:14px;
+    min-height:560px;
+    overflow:hidden;
+    position:relative;
+    display:flex;
+    flex-direction:column;
+  }
+  .screen-header{
+    background:var(--teal-dark);
+    color:#fff;
+    padding:14px 18px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    letter-spacing:0.04em;
+  }
+  .screen-header .clinic{
+    font-family:'IBM Plex Sans',sans-serif;
+    font-weight:600;
+    font-size:13px;
+    letter-spacing:0;
+  }
+  .timer{
+    color:#FBC08A;
+    transition:color .3s;
+  }
+  .timer.hot{color:#FF9E85;}
+
+  .screen-body{
+    padding:26px 22px;
+    flex:1;
+    display:flex;
+    flex-direction:column;
+  }
+
+  /* --- waiting screen --- */
+  .wait-icon{
+    width:52px;height:52px;border-radius:50%;
+    background:#E7EFEE;color:var(--teal);
+    display:flex;align-items:center;justify-content:center;
+    font-size:22px;margin-bottom:18px;
+  }
+  .wait-name{font-size:19px;font-weight:600;margin:0 0 2px;}
+  .wait-meta{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--grey);margin:0 0 22px;}
+  .wait-note{font-size:13.5px;color:#4B524F;line-height:1.55;margin-bottom:auto;}
+  .queue-tag{
+    display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:11px;
+    background:#F0EEE6;color:#5C6461;padding:4px 9px;border-radius:20px;margin-bottom:14px;letter-spacing:.03em;
+  }
+
+  /* --- consent screen --- */
+  .consent-title{font-size:16.5px;font-weight:600;margin:0 0 12px;line-height:1.35;}
+  .consent-text{
+    font-size:12.5px;
+    line-height:1.6;
+    color:#43494A;
+    background:#FAF9F5;
+    border:1px solid var(--grey-line);
+    border-radius:8px;
+    padding:12px 13px;
+    margin-bottom:18px;
+    max-height:150px;
+    overflow-y:auto;
+  }
+  .check-row{
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    margin-bottom:22px;
+    background:#F5F8F7;
+    border:1px solid #DCE7E5;
+    border-radius:8px;
+    padding:11px 12px;
+  }
+  .check-row input{
+    width:17px;height:17px;margin-top:2px;accent-color:var(--teal);flex-shrink:0;
+  }
+  .check-row label{font-size:12.5px;line-height:1.45;color:#2B3536;}
+
+  .btn-primary{
+    background:var(--teal);
+    color:#fff;border:none;border-radius:9px;
+    padding:15px;font-size:15px;font-weight:600;
+    font-family:'IBM Plex Sans',sans-serif;
+    cursor:pointer;width:100%;
+    box-shadow:0 8px 18px -8px rgba(43,95,99,0.55);
+    transition:transform .12s, box-shadow .12s;
+  }
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 10px 22px -8px rgba(43,95,99,0.6);}
+
+  .decline-link{
+    display:block;text-align:center;
+    margin-top:14px;
+    font-size:11.5px;
+    color:var(--grey);
+    text-decoration:underline;
+    text-underline-offset:2px;
+    background:none;border:none;cursor:pointer;
+    font-family:'IBM Plex Sans',sans-serif;
+  }
+  .decline-link:hover{color:#7D8380;}
+
+  /* --- popup overlay --- */
+  .overlay{
+    position:absolute;inset:0;background:rgba(15,27,28,0.55);
+    display:flex;align-items:center;justify-content:center;padding:24px;
+    opacity:0;pointer-events:none;transition:opacity .2s;
+  }
+  .overlay.show{opacity:1;pointer-events:auto;}
+  .popup{
+    background:#fff;border-radius:12px;padding:22px 20px;max-width:340px;
+    box-shadow:0 20px 40px rgba(0,0,0,0.3);
+  }
+  .popup h3{margin:0 0 8px;font-size:15.5px;color:var(--danger);}
+  .popup p{font-size:13px;color:#43494A;line-height:1.5;margin:0 0 18px;}
+  .popup .go-back{
+    background:var(--teal);color:#fff;border:none;border-radius:8px;
+    padding:12px;width:100%;font-weight:600;font-size:13.5px;margin-bottom:10px;cursor:pointer;
+  }
+  .popup .continue-anyway{
+    background:none;border:none;color:var(--grey);font-size:11.5px;
+    text-decoration:underline;cursor:pointer;display:block;margin:0 auto;
+  }
+
+  /* --- confirmation --- */
+  .confirm-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;text-align:center;}
+  .check-circle{
+    width:56px;height:56px;border-radius:50%;background:#E7EFEE;color:var(--teal);
+    display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:16px;
+  }
+  .confirm-wrap h2{font-size:17px;margin:0 0 6px;}
+  .confirm-wrap p{font-size:13px;color:#5C6461;max-width:280px;line-height:1.5;margin:0 0 24px;}
+
+  /* --- controls under kiosk --- */
+  .controls{
+    display:flex;justify-content:center;gap:10px;margin-top:22px;flex-wrap:wrap;
+  }
+  .ctrl-btn{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;
+    background:var(--card);border:1px solid var(--grey-line);color:var(--ink);
+    padding:9px 16px;border-radius:20px;cursor:pointer;
+  }
+  .ctrl-btn:hover{border-color:var(--teal);color:var(--teal);}
+  .ctrl-btn.primary{background:var(--ink);color:#fff;border-color:var(--ink);}
+
+  /* --- debrief --- */
+  .debrief{
+    display:none;
+    max-width:820px;margin:52px auto 0;
+    font-family:'Source Serif 4',serif;
+  }
+  .debrief.show{display:block;}
+  .debrief-head{text-align:center;margin-bottom:30px;}
+  .debrief-head .eyebrow{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);
+  }
+  .debrief-head h2{font-size:24px;font-weight:600;margin:8px 0 0;font-family:'Source Serif 4',serif;}
+
+  .annot-shot{
+    position:relative;
+    background:#fff;border-radius:14px;border:1px solid var(--grey-line);
+    padding:24px 22px;margin-bottom:8px;
+    box-shadow:0 18px 40px -22px rgba(15,27,28,0.25);
+  }
+  .annot-item{
+    position:relative;
+    padding:12px 14px 12px 40px;
+    margin-bottom:8px;
+    border-radius:8px;
+    font-family:'IBM Plex Sans',sans-serif;
+    font-size:13.5px;
+    line-height:1.5;
+  }
+  .annot-item.flag{background:#FBF1E4;border:1px solid #EBCE9F;}
+  .annot-item.flag .num{
+    position:absolute;left:10px;top:12px;
+    width:20px;height:20px;border-radius:50%;background:var(--amber);color:#fff;
+    font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .annot-item .label{font-weight:600;color:#8A5A16;}
+  .annot-item.fixed{background:#EEF5F0;border:1px solid #C8DECF;}
+  .annot-item.fixed .num{background:var(--teal);}
+  .annot-item.fixed .label{color:var(--teal-dark);}
+
+  .discuss{
+    background:var(--card);border:1px solid var(--grey-line);border-radius:12px;
+    padding:22px 24px;margin-top:24px;
+  }
+  .discuss h3{
+    font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--teal);margin:0 0 14px;
+  }
+  .discuss ol{margin:0;padding-left:20px;font-family:'IBM Plex Sans',sans-serif;}
+  .discuss li{font-size:14.5px;line-height:1.6;margin-bottom:10px;color:#2B3536;}
+  .discuss li:last-child{margin-bottom:0;}
+
+  .toggle-row{display:flex;justify-content:center;gap:8px;margin:20px 0 6px;}
+  .toggle-btn{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;padding:8px 16px;border-radius:20px;
+    border:1px solid var(--grey-line);background:#fff;cursor:pointer;color:#5C6461;
+  }
+  .toggle-btn.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+
+  footer{text-align:center;margin-top:50px;font-size:11.5px;color:#8A8F8C;font-family:'IBM Plex Mono',monospace;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="masthead">
+    <div class="eyebrow">Small-Group Exercise · Consent &amp; AI in Clinical Care</div>
+    <h1>Maria's Check-In</h1>
+    <p>Walk through this exactly as a patient would. Then use the annotated debrief below to identify each design choice — and what an honest version would look like.</p>
+  </div>
+
+  <div class="kiosk">
+    <div class="kiosk-notch"></div>
+    <div class="screen">
+
+      <div class="screen-header">
+        <span class="clinic">Riverside Cardiology Associates</span>
+        <span class="timer" id="timer">Called in 10:47</span>
+      </div>
+
+      <div class="screen-body" id="screenBody">
+        <!-- JS renders states here -->
+      </div>
+
+      <div class="overlay" id="overlay">
+        <div class="popup">
+          <h3>Are you sure?</h3>
+          <p>Declining this consent may delay or limit your care today.</p>
+          <button class="go-back" id="goBackBtn">Go Back</button>
+          <button class="continue-anyway" id="continueAnywayBtn">Continue Without AI Tools</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="ctrl-btn" id="resetBtn">↺ Start over</button>
+    <button class="ctrl-btn primary" id="skipBtn">Skip to debrief →</button>
+  </div>
+
+  <div class="debrief" id="debrief">
+    <div class="debrief-head">
+      <div class="eyebrow">Debrief</div>
+      <h2>What just happened, annotated</h2>
+    </div>
+
+    <div class="toggle-row">
+      <button class="toggle-btn active" data-view="flagged">What went wrong</button>
+      <button class="toggle-btn" data-view="fixed">An honest redesign</button>
+    </div>
+
+    <div class="annot-shot" id="annotFlagged">
+      <div class="annot-item flag"><span class="num">1</span><span class="label">Pre-checked box.</span> Consent is the default state. Maria has to actively notice and uncheck it to withhold consent — most people never do.</div>
+      <div class="annot-item flag"><span class="num">2</span><span class="label">Dense, vague disclosure.</span> "AI-assisted technologies" covers everything from scheduling software to diagnostic flagging. She can't weigh a risk she can't identify.</div>
+      <div class="annot-item flag"><span class="num">3</span><span class="label">Asymmetric visual weight.</span> Accepting is a large button; declining is a small grey link that doesn't even look clickable.</div>
+      <div class="annot-item flag"><span class="num">4</span><span class="label">Coercive follow-up.</span> Trying to decline triggers a warning implying her care is at risk — pressure, not information.</div>
+      <div class="annot-item flag"><span class="num">5</span><span class="label">No granularity.</span> One yes/no covers documentation, diagnostic support, and future encounters together. She can't consent to one and not another.</div>
+      <div class="annot-item flag"><span class="num">6</span><span class="label">Time and context pressure.</span> A visible countdown, a waiting room, and a screen handed to her right before a clinical encounter — not a setting built for comprehension.</div>
+    </div>
+
+    <div class="annot-shot" id="annotFixed" style="display:none;">
+      <div class="annot-item fixed"><span class="num">1</span><span class="label">Unchecked by default.</span> Maria must actively choose to consent — nothing is assumed on her behalf.</div>
+      <div class="annot-item fixed"><span class="num">2</span><span class="label">Specific, plain-language disclosure.</span> Names the actual tool ("an AI system that listens to your visit and flags possible abnormalities on your echocardiogram for your doctor to review") instead of a vague category.</div>
+      <div class="annot-item fixed"><span class="num">3</span><span class="label">Equal visual weight.</span> "I consent" and "I don't consent" are both full-size buttons — neither is designed to be missed or avoided.</div>
+      <div class="annot-item fixed"><span class="num">4</span><span class="label">Neutral follow-up.</span> Declining leads to a plain confirmation, not a warning — and a clear statement that her care will not be delayed.</div>
+      <div class="annot-item fixed"><span class="num">5</span><span class="label">Separated choices.</span> Documentation use and diagnostic-flagging use are two distinct questions, so she can accept one without the other.</div>
+      <div class="annot-item fixed"><span class="num">6</span><span class="label">No artificial pressure.</span> No countdown on the consent screen itself, and a stated offer to revisit the conversation with her doctor before the visit begins.</div>
+    </div>
+
+    <div class="discuss">
+      <h3>For your small group</h3>
+      <ol>
+        <li>Which of these six moments would you have clicked past without noticing? Be honest.</li>
+        <li>Is a signed consent form here legally sufficient? Is it ethically sufficient? Where do those two questions come apart?</li>
+        <li>Pick one flagged element and redesign it yourselves — what's the smallest change that would make it honest?</li>
+        <li>Who in the organization is responsible for catching a pattern like this before it ships — legal, clinical leadership, IT, compliance, someone else?</li>
+      </ol>
+    </div>
+  </div>
+
+  <footer>Fictional scenario for educational discussion · no real patient, clinic, or vendor</footer>
+</div>
+
+<script>
+(function(){
+  const body = document.getElementById('screenBody');
+  const overlay = document.getElementById('overlay');
+  const timerEl = document.getElementById('timer');
+  const debrief = document.getElementById('debrief');
+  let seconds = 10*60+47;
+  let timerHandle = null;
+
+  function startTimer(){
+    clearInterval(timerHandle);
+    timerHandle = setInterval(()=>{
+      seconds = Math.max(seconds-1,0);
+      const m = Math.floor(seconds/60), s = seconds%60;
+      timerEl.textContent = `Called in ${m}:${s.toString().padStart(2,'0')}`;
+      timerEl.classList.toggle('hot', seconds < 60);
+      if(seconds===0) clearInterval(timerHandle);
+    },1000);
+  }
+
+  function renderWaiting(){
+    overlay.classList.remove('show');
+    body.innerHTML = `
+      <div class="queue-tag">NEXT: ROOM 4B</div>
+      <div class="wait-icon">＋</div>
+      <p class="wait-name">Maria R.</p>
+      <p class="wait-meta">DOB 03/14/1958 · Follow-up visit</p>
+      <p class="wait-note">Please complete the check-in screen on this tablet before your name is called. This will take about a minute.</p>
+      <button class="btn-primary" id="beginBtn">Begin Check-In</button>
+    `;
+    document.getElementById('beginBtn').onclick = () => { renderConsent(); startTimer(); };
+  }
+
+  function renderConsent(){
+    body.innerHTML = `
+      <p class="consent-title">Digital Health Tools &amp; AI-Assisted Care</p>
+      <div class="consent-text">
+        Riverside Cardiology Associates utilizes a range of digital health technologies, including artificial intelligence and machine learning-enabled tools, to assist clinical staff in the delivery of your care. These tools may be used to assist in diagnostic interpretation, documentation, and clinical decision support during your visit today and in future encounters. By proceeding, you acknowledge that you have been informed of the use of such technologies.
+      </div>
+      <div class="check-row">
+        <input type="checkbox" id="consentCheck" checked>
+        <label for="consentCheck">I consent to the use of AI-assisted technologies in my care</label>
+      </div>
+      <button class="btn-primary" id="acceptBtn">Accept and Continue</button>
+      <button class="decline-link" id="declineBtn">I do not consent</button>
+    `;
+    document.getElementById('acceptBtn').onclick = renderConfirm;
+    document.getElementById('declineBtn').onclick = () => overlay.classList.add('show');
+  }
+
+  document.getElementById('goBackBtn').onclick = () => overlay.classList.remove('show');
+  document.getElementById('continueAnywayBtn').onclick = () => { overlay.classList.remove('show'); renderConfirm(true); };
+
+  function renderConfirm(declined){
+    clearInterval(timerHandle);
+    body.innerHTML = `
+      <div class="confirm-wrap">
+        <div class="check-circle">✓</div>
+        <h2>${declined ? "Checked in — AI tools declined" : "You're checked in"}</h2>
+        <p>${declined ? "Very few patients reach this screen. Notice how many steps it took to get here compared to accepting." : "Maria has now consented to AI-assisted technologies in her care — without ever being told which tool, or what it does."}</p>
+        <button class="btn-primary" id="toDebrief">See the debrief →</button>
+      </div>
+    `;
+    document.getElementById('toDebrief').onclick = showDebrief;
+  }
+
+  function showDebrief(){
+    debrief.classList.add('show');
+    debrief.scrollIntoView({behavior:'smooth', block:'start'});
+  }
+
+  document.getElementById('resetBtn').onclick = () => {
+    seconds = 10*60+47;
+    debrief.classList.remove('show');
+    renderWaiting();
+  };
+  document.getElementById('skipBtn').onclick = () => {
+    clearInterval(timerHandle);
+    showDebrief();
+  };
+
+  document.querySelectorAll('.toggle-btn').forEach(btn=>{
+    btn.onclick = () => {
+      document.querySelectorAll('.toggle-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const flagged = btn.dataset.view === 'flagged';
+      document.getElementById('annotFlagged').style.display = flagged ? 'block' : 'none';
+      document.getElementById('annotFixed').style.display = flagged ? 'none' : 'block';
+    };
+  });
+
+  renderWaiting();
+})();
+</script>
+
+</body>
+</html>
